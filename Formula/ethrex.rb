@@ -1,8 +1,8 @@
 class Ethrex < Formula
   desc "Minimalist, fast and modular implementation of the Ethereum protocol in Rust"
   homepage "https://docs.ethrex.xyz/"
-  url "https://github.com/lambdaclass/ethrex/archive/refs/tags/v32.0.0.tar.gz"
-  sha256 "da20dc0590cf389a6d97fb8bf7b3bbccdc8e6b22926eaf7215da619fc8ae94cd"
+  url "https://github.com/lambdaclass/ethrex/archive/refs/tags/v33.0.0.tar.gz"
+  sha256 "ed756ca522f867715201cdef46e8fd8f19be0b008488418f870ecd1cddd2533f"
   license "Apache-2.0"
 
   livecheck do
@@ -11,8 +11,8 @@ class Ethrex < Formula
   end
 
   bottle do
-    root_url "https://github.com/lambdaclass/homebrew-tap/releases/download/v32.0.0"
-    sha256 cellar: :any_skip_relocation, arm64_sonoma: "47c24e65de0afb617a2d15f58285ac109c3d5c7d1fd3dc932c0f829dfb6d8d00"
+    root_url "https://github.com/lambdaclass/homebrew-tap/releases/download/v33.0.0"
+    sha256 cellar: :any_skip_relocation, arm64_sonoma: "3ebca284edefbed526ee05e39870e226eeda0fb5529d752cd10be2fa7f227ca7"
   end
 
   depends_on "rustup" => :build
