@@ -21,6 +21,16 @@ class Ethlambda < Formula
   # ships it with the Command Line Tools; Linux takes it from `llvm`.
   uses_from_macos "llvm" => :build
 
+  on_linux do
+    # The embedded ethrex's `reqwest` pulls in `native-tls`, which is backed by
+    # OpenSSL on Linux. `openssl-sys` locates it through `pkg-config`, so both
+    # the tool and the keg have to be declared, as in the `ethrex` formula.
+    # macOS needs neither: there `native-tls` uses Security.framework.
+    # `ethlambda-minimal` needs neither: without ethrex it builds on rustls.
+    depends_on "pkgconf" => :build
+    depends_on "openssl@3"
+  end
+
   # Both formulas install a binary named `ethlambda`: this one with ethrex,
   # `ethlambda-minimal` without it.
   conflicts_with "ethlambda-minimal", because: "both install an `ethlambda` binary"
