@@ -33,7 +33,17 @@ class Ethlambda < Formula
     # ethrex embedded as the beacon node's execution client, as in the
     # `ethlambda-macos-aarch64` release binary the bottle is repackaged from:
     # a source install and the bottle must be the same build.
-    system "cargo", "install", "--features", "include-ethrex", *std_cargo_args(path: "bin/ethlambda")
+    #
+    # Not `cargo install`: with this feature `cargo install --locked` fails on
+    # ethlambda 2.0.0. It resolves the dependencies twice in one process, and
+    # on the second pass reads ethrex's `ethrex-repl` at the version of
+    # ethrex's nested `tooling` workspace, not the one `Cargo.lock` names.
+    # `cargo rustc` builds the one binary as `cargo build --bin ethlambda`
+    # does, the command ethlambda's release workflow runs, which `brew style`
+    # refuses in a formula.
+    system "cargo", "rustc", "--release", "--locked", "--jobs", ENV.make_jobs.to_s,
+           "--package", "ethlambda", "--bin", "ethlambda", "--features", "include-ethrex"
+    bin.install "target/release/ethlambda"
   end
 
   test do
