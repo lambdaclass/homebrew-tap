@@ -36,7 +36,13 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [ -z "$BASE_SHA" ] || git diff --name-only "$BASE_SHA" HEAD | grep -qx '.github/workflows/formula.yaml'; then
+          # The list goes through a variable, not a pipe into `grep -q`: under
+          # pipefail, grep exiting at its first match can fail the pipeline.
+          changed=""
+          if [ -n "$BASE_SHA" ]; then
+            changed="$(git diff --name-only "$BASE_SHA" HEAD)"
+          fi
+          if [ -z "$BASE_SHA" ] || grep -qx '.github/workflows/formula.yaml' <<< "$changed"; then
             files="$(ls Formula/*.rb)"
           else
             # Deleted formulas have nothing left to install.
@@ -65,12 +71,15 @@ jobs:
 
       # Overlay this PR's formula onto the real tap, so bottle resolution works
       # exactly as it does for a user (path installs bypass parts of it).
-      - name: Tap and overlay the PR formula
+      - name: Tap and overlay the PR formulas
         run: |
           brew tap lambdaclass/tap
           # brew refuses to load a formula from a tap it was not told to trust.
           brew trust lambdaclass/tap
-          cp "Formula/$FORMULA.rb" "$(brew --repository)/Library/Taps/lambdaclass/homebrew-tap/Formula/$FORMULA.rb"
+          # Every formula, not only the one under test: `ethlambda` and
+          # `ethlambda-minimal` each declare `conflicts_with` the other, and
+          # brew loads the named formula from the tap.
+          cp Formula/*.rb "$(brew --repository)/Library/Taps/lambdaclass/homebrew-tap/Formula/"
 
       - name: Audit
         run: brew audit --online "lambdaclass/tap/$FORMULA"
@@ -80,10 +89,13 @@ jobs:
 
       - name: Run the binary and brew test
         run: |
-          "$FORMULA" --version
+          # A formula's binary has the formula's name, except a `-minimal`
+          # variant's: `ethlambda-minimal` installs `ethlambda`.
+          BIN="${FORMULA%-minimal}"
+          "$BIN" --version
           # The installed binary must report the version the formula claims.
           V="$(brew info --json=v2 "lambdaclass/tap/$FORMULA" | jq -r '.formulae[0].versions.stable')"
-          "$FORMULA" --version | grep -F "v${V}"
+          "$BIN" --version | grep -F "v${V}"
           brew test "lambdaclass/tap/$FORMULA"
 
   source:
@@ -100,19 +112,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Tap and overlay the PR formula
+      - name: Tap and overlay the PR formulas
         run: |
           brew tap lambdaclass/tap
           # brew refuses to load a formula from a tap it was not told to trust.
           brew trust lambdaclass/tap
-          cp "Formula/$FORMULA.rb" "$(brew --repository)/Library/Taps/lambdaclass/homebrew-tap/Formula/$FORMULA.rb"
+          # Every formula, not only the one under test: `ethlambda` and
+          # `ethlambda-minimal` each declare `conflicts_with` the other, and
+          # brew loads the named formula from the tap.
+          cp Formula/*.rb "$(brew --repository)/Library/Taps/lambdaclass/homebrew-tap/Formula/"
 
       - name: Install building from source
         run: brew install --build-from-source "lambdaclass/tap/$FORMULA"
 
       - name: Run the binary and brew test
         run: |
-          "$FORMULA" --version
+          # See the bottle job: `ethlambda-minimal` installs `ethlambda`.
+          BIN="${FORMULA%-minimal}"
+          "$BIN" --version
           V="$(brew info --json=v2 "lambdaclass/tap/$FORMULA" | jq -r '.formulae[0].versions.stable')"
-          "$FORMULA" --version | grep -F "v${V}"
+          "$BIN" --version | grep -F "v${V}"
           brew test "lambdaclass/tap/$FORMULA"

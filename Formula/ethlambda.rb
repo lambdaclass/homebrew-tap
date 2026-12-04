@@ -1,8 +1,8 @@
 class Ethlambda < Formula
-  desc "Minimalist Beacon Chain and Lean Chain client written in Rust"
+  desc "Beacon Chain and Lean Chain client in Rust, with ethrex embedded"
   homepage "https://docs.ethlambda.xyz/"
-  url "https://github.com/lambdaclass/ethlambda/archive/refs/tags/v1.0.0.tar.gz"
-  sha256 "07dbaba9fa48806cbcdc2bc32cc208c9355bb65ca60714fa1866ed8d9f2eadd3"
+  url "https://github.com/lambdaclass/ethlambda/archive/refs/tags/v2.0.0.tar.gz"
+  sha256 "420707801f219b95460674d81bcffab2b703006916a19798fb7717e35dce1c3a"
   license "MIT"
 
   livecheck do
@@ -11,8 +11,8 @@ class Ethlambda < Formula
   end
 
   bottle do
-    root_url "https://github.com/lambdaclass/homebrew-tap/releases/download/ethlambda-v1.0.0"
-    sha256 cellar: :any_skip_relocation, arm64_sonoma: "a0f9bb64c19b905a4eaf223034f4d890fc54d0724c5ad46ef14a13807d9a9d4a"
+    root_url "https://github.com/lambdaclass/homebrew-tap/releases/download/ethlambda-v2.0.0"
+    sha256 cellar: :any_skip_relocation, arm64_sonoma: "8805469a0a5fa5e497bbbe8f2d7f1e2c5a5cb9f4cebf315fb5c1e25a5db5b9d4"
   end
 
   depends_on "rustup" => :build
@@ -21,15 +21,44 @@ class Ethlambda < Formula
   # ships it with the Command Line Tools; Linux takes it from `llvm`.
   uses_from_macos "llvm" => :build
 
+  on_linux do
+    # The embedded ethrex's `reqwest` pulls in `native-tls`, which is backed by
+    # OpenSSL on Linux. `openssl-sys` locates it through `pkg-config`, so both
+    # the tool and the keg have to be declared, as in the `ethrex` formula.
+    # macOS needs neither: there `native-tls` uses Security.framework.
+    # `ethlambda-minimal` needs neither: without ethrex it builds on rustls.
+    depends_on "pkgconf" => :build
+    depends_on "openssl@3"
+  end
+
+  # Both formulas install a binary named `ethlambda`: this one with ethrex,
+  # `ethlambda-minimal` without it.
+  conflicts_with "ethlambda-minimal", because: "both install an `ethlambda` binary"
+
   def install
     system "rustup", "toolchain", "install", "1.97.1"
     # `--version` reports the git branch as its release channel, and a tarball
     # has no checkout to read one from. vergen takes this override instead.
     ENV["VERGEN_GIT_BRANCH"] = "stable"
-    system "cargo", "install", *std_cargo_args(path: "bin/ethlambda")
+    # ethrex embedded as the beacon node's execution client, as in the
+    # `ethlambda-macos-aarch64` release binary the bottle is repackaged from:
+    # a source install and the bottle must be the same build.
+    #
+    # Not `cargo install`: with this feature `cargo install --locked` fails on
+    # ethlambda 2.0.0. It resolves the dependencies twice in one process, and
+    # on the second pass reads ethrex's `ethrex-repl` at the version of
+    # ethrex's nested `tooling` workspace, not the one `Cargo.lock` names.
+    # `cargo rustc` builds the one binary as `cargo build --bin ethlambda`
+    # does, the command ethlambda's release workflow runs, which `brew style`
+    # refuses in a formula.
+    system "cargo", "rustc", "--release", "--locked", "--jobs", ENV.make_jobs.to_s,
+           "--package", "ethlambda", "--bin", "ethlambda", "--features", "include-ethrex"
+    bin.install "target/release/ethlambda"
   end
 
   test do
     assert_match "ethlambda/v#{version}-", shell_output("#{bin}/ethlambda --version")
+    # Only a build with ethrex embedded takes the `--ethrex.*` flags.
+    assert_match "--ethrex.", shell_output("#{bin}/ethlambda beacon --help")
   end
 end
