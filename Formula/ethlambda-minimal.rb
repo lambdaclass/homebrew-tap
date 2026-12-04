@@ -1,8 +1,8 @@
 class EthlambdaMinimal < Formula
   desc "Beacon Chain and Lean Chain client in Rust, without embedded ethrex"
   homepage "https://docs.ethlambda.xyz/"
-  url "https://github.com/lambdaclass/ethlambda/archive/refs/tags/v1.0.0.tar.gz"
-  sha256 "07dbaba9fa48806cbcdc2bc32cc208c9355bb65ca60714fa1866ed8d9f2eadd3"
+  url "https://github.com/lambdaclass/ethlambda/archive/refs/tags/v2.0.0.tar.gz"
+  sha256 "420707801f219b95460674d81bcffab2b703006916a19798fb7717e35dce1c3a"
   license "MIT"
 
   livecheck do
@@ -10,9 +10,10 @@ class EthlambdaMinimal < Formula
     regex(/^v([0-9]+\.[0-9]+\.[0-9]+)$/i)
   end
 
-  # The bottle is added with the first release that ships
-  # `ethlambda-minimal-macos-aarch64`, repackaged from that asset (ethlambda's
-  # RELEASE.md, step 6), next to the `ethlambda` bottle on the same tap release.
+  bottle do
+    root_url "https://github.com/lambdaclass/homebrew-tap/releases/download/ethlambda-v2.0.0"
+    sha256 cellar: :any_skip_relocation, arm64_sonoma: "7f081b5f8875189cbde534c9553c26d53d3b690ec67eeb5afc7c646df1cb65c2"
+  end
 
   depends_on "rustup" => :build
 
