@@ -36,7 +36,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [ -z "$BASE_SHA" ] || git diff --name-only "$BASE_SHA" HEAD | grep -qx '.github/workflows/formula.yaml'; then
+          if [ -z "$BASE_SHA" ] || grep -qx '.github/workflows/formula.yaml' < <(git diff --name-only "$BASE_SHA" HEAD); then
             files="$(ls Formula/*.rb)"
           else
             # Deleted formulas have nothing left to install.
