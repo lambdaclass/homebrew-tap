@@ -1,8 +1,8 @@
 class Ethlambda < Formula
   desc "Minimalist Beacon Chain and Lean Chain client written in Rust"
   homepage "https://docs.ethlambda.xyz/"
-  url "https://github.com/lambdaclass/ethlambda/archive/refs/tags/v1.0.0.tar.gz"
-  sha256 "07dbaba9fa48806cbcdc2bc32cc208c9355bb65ca60714fa1866ed8d9f2eadd3"
+  url "https://github.com/lambdaclass/ethlambda/archive/refs/tags/v3.0.0.tar.gz"
+  sha256 "135042269bddccaa89c286e35ff13cc146753b98ce3e93849433df63a0646376"
   license "MIT"
 
   livecheck do
@@ -11,8 +11,8 @@ class Ethlambda < Formula
   end
 
   bottle do
-    root_url "https://github.com/lambdaclass/homebrew-tap/releases/download/ethlambda-v1.0.0"
-    sha256 cellar: :any_skip_relocation, arm64_sonoma: "a0f9bb64c19b905a4eaf223034f4d890fc54d0724c5ad46ef14a13807d9a9d4a"
+    root_url "https://github.com/lambdaclass/homebrew-tap/releases/download/ethlambda-v3.0.0"
+    sha256 cellar: :any_skip_relocation, arm64_sonoma: "ef2c6b71e28f346c22d118d7b0627584f79267a453c64b39a0958646ee4d114d"
   end
 
   depends_on "rustup" => :build
